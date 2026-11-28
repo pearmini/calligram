@@ -1,5 +1,6 @@
 import {pointsOnPath} from "points-on-path";
 import {prepareMemo} from "./prepareMemo.js";
+import {resolveFont} from "./font.js";
 
 const RAD_TO_DEG = 180 / Math.PI;
 
@@ -46,21 +47,6 @@ function graphemesWithWidths(prepared) {
     out.push({text: segment, width: widths[i]});
   }
   return out;
-}
-
-/**
- * Resolves the font, preferring an explicit option, then the font a supplied `prepared` was
- * measured at. Falling back to the defaults when `prepared` says otherwise would offset and
- * report a size the glyph widths were never measured with.
- */
-function resolveFont(options, prepared) {
-  return {
-    fontSize: options.fontSize ?? prepared?.fontSize ?? 16,
-    fontFamily: options.fontFamily ?? prepared?.fontFamily ?? "Inter",
-    fontStyle: options.fontStyle ?? prepared?.fontStyle ?? "normal",
-    fontVariant: options.fontVariant ?? prepared?.fontVariant ?? "normal",
-    fontWeight: options.fontWeight ?? prepared?.fontWeight ?? "normal",
-  };
 }
 
 /**

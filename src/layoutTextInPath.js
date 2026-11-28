@@ -3,6 +3,7 @@ import {hachureLines} from "hachure-fill";
 import {layoutNextLine} from "@chenglou/pretext";
 import {prepareMemo} from "./prepareMemo.js";
 import {insetLines} from "./inset.js";
+import {resolveFont} from "./font.js";
 
 function dist(line) {
   const [p1, p2] = line;
@@ -15,18 +16,22 @@ function degToRad(deg) {
 
 export function layoutTextInPath({
   text,
-  fontSize = 16,
-  fontFamily = "Inter",
-  fontStyle = "normal",
-  fontVariant = "normal",
-  fontWeight = "normal",
+  fontSize,
+  fontFamily,
+  fontStyle,
+  fontVariant,
+  fontWeight,
   path,
   angle = 0,
-  prepared = prepareMemo(text, {fontSize, fontFamily, fontStyle, fontVariant, fontWeight}),
-  lineHeight = parseFloat(fontSize) * 1.5,
+  prepared,
+  lineHeight,
   repeat = true,
   inset = 0,
 }) {
+  const font = resolveFont({fontSize, fontFamily, fontStyle, fontVariant, fontWeight}, prepared);
+  prepared ??= prepareMemo(text, font);
+  // Derived from the resolved size, so a prepared value measured at 40px does not get 16px rows.
+  lineHeight ??= parseFloat(font.fontSize) * 1.5;
   const points = pointsOnPath(path);
   // Trimmed before use and returned trimmed, so `lines` always shows the real fill region.
   const lines = insetLines(hachureLines(points, Math.round(lineHeight), angle), points, inset);
@@ -62,5 +67,5 @@ export function layoutTextInPath({
     }
   }
 
-  return {texts, lines, fontSize, fontFamily, fontStyle, fontVariant, fontWeight, path};
+  return {texts, lines, ...font, path};
 }

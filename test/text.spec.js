@@ -337,6 +337,15 @@ describe("inset", () => {
     );
   }
 
+  test("a prepared value also sets the font for the fill, and its line height", () => {
+    const prepared = cm.prepareText("hello world ".repeat(10), {fontSize: 40, fontFamily: "Inter"});
+    const layout = cm.layoutTextInPath({text: "hello world ".repeat(10), path, prepared});
+
+    // 16px rows under 40px text would overlap; the rows must follow the measured size.
+    expect(layout.fontSize).toBe(40);
+    expect(layout.texts[0].lineHeight).toBeCloseTo(60, 6);
+  });
+
   test("holds the fill the given distance away from the edge, where inset 0 does not", () => {
     const edges = edgesOf(path);
     const nearest = (inset) => {
