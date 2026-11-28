@@ -4,3 +4,7 @@ export {pretextCirclePathBreak} from "./pretext-circle-path-break.js";
 export {pretextQuadTriangleHole} from "./pretext-quad-triangle-hole.js";
 export {pretextPentagonDiamondHole} from "./pretext-pentagon-diamond-hole.js";
 export {pretextFontStyle} from "./pretext-font-style.js";
+export {onpathCircle} from "./onpath-circle.js";
+export {onpathOpenCurve} from "./onpath-open-curve.js";
+export {onpathOutsideOffset} from "./onpath-outside-offset.js";
+export {onpathFilledAndOutlined} from "./onpath-filled-and-outlined.js";

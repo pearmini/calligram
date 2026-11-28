@@ -2,6 +2,7 @@ import {pointsOnPath} from "points-on-path";
 import {hachureLines} from "hachure-fill";
 import {layoutNextLine} from "@chenglou/pretext";
 import {prepareMemo} from "./prepareMemo.js";
+import {insetLines} from "./inset.js";
 
 function dist(line) {
   const [p1, p2] = line;
@@ -24,9 +25,11 @@ export function layoutTextInPath({
   prepared = prepareMemo(text, {fontSize, fontFamily, fontStyle, fontVariant, fontWeight}),
   lineHeight = parseFloat(fontSize) * 1.5,
   repeat = true,
+  inset = 0,
 }) {
   const points = pointsOnPath(path);
-  const lines = hachureLines(points, Math.round(lineHeight), angle);
+  // Trimmed before use and returned trimmed, so `lines` always shows the real fill region.
+  const lines = insetLines(hachureLines(points, Math.round(lineHeight), angle), points, inset);
   const space = prepared.discretionaryHyphenWidth;
 
   let cursor = {segmentIndex: 0, graphemeIndex: 0};
