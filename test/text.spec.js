@@ -215,6 +215,28 @@ describe("layoutTextOnPath", () => {
     expect(outside.texts[0].y - centre.texts[0].y).toBeCloseTo(centre.texts[0].y - inside.texts[0].y, 6);
   });
 
+  test("text that covers no ground stops instead of repeating forever", () => {
+    // A repeating walk over text that advances nothing would never reach the end of the path.
+    // In a browser that happens with zero-width characters; the mock here measures every code
+    // point at 8px, so the same condition is reached by cancelling the advance with spacing.
+    const cancelled = cm.layoutTextOnPath({text: "abc", path: circle, fontSize: 16, repeat: true, spacing: -8});
+    expect(cancelled.texts.length).toBeLessThan(10);
+
+    const backwards = cm.layoutTextOnPath({text: "abc", path: circle, fontSize: 16, repeat: true, spacing: -1000});
+    expect(backwards.texts.length).toBeLessThan(10);
+  });
+
+  test("outside really is outside a closed ring, whichever way it is walked", () => {
+    const radius = (item) => Math.hypot(item.x - 200, item.y - 200);
+    const mean = (items) => items.reduce((sum, item) => sum + radius(item), 0) / items.length;
+
+    for (const reverse of [false, true]) {
+      const options = {text: "abcdefgh ", path: circle, fontSize: 20, reverse};
+      expect(mean(cm.layoutTextOnPath({...options, side: "outside"}).texts)).toBeGreaterThan(100);
+      expect(mean(cm.layoutTextOnPath({...options, side: "inside"}).texts)).toBeLessThan(100);
+    }
+  });
+
   test("an open path is accepted, which layoutTextInPath cannot express", () => {
     const {texts, length} = cm.layoutTextOnPath({
       text: "wave",

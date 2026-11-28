@@ -257,6 +257,12 @@ layoutTextOnPath({
 
 <img src="./img/figure-on-open-path.png" width="340" alt="Text following an open arc" />
 
+### Several subpaths
+
+A path made of more than one subpath — a ring with a hole, a map outline — gets its own run of
+the text along each, and `startOffset` counts from the start of each one. So every ring is
+labelled, rather than one ring consuming the whole string.
+
 ### Which way the text runs
 
 Text follows the direction the path was drawn in, so a path authored right to left comes out

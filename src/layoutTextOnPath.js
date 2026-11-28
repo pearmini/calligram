@@ -140,9 +140,13 @@ export function layoutTextOnPath({
 
     let d = start;
     let i = 0;
+    // Where the current pass over the text began. Text made only of zero-width characters, or
+    // cancelled out by a negative `spacing`, covers no ground, and repeating it would never end.
+    let passStart = d;
     while (d < measured.length) {
       if (i >= glyphs.length) {
-        if (!repeat) break;
+        if (!repeat || d <= passStart) break;
+        passStart = d;
         i = 0;
       }
       const glyph = glyphs[i++];
