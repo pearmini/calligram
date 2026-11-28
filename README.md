@@ -88,7 +88,7 @@ Or as a classic script, which exposes the global **`cg`**:
 
 The UMD build has the three dependencies bundled in, so it is the only file you need — about
 35 kB minified. In production, pin a version:
-`https://cdn.jsdelivr.net/npm/calligram@0.2/dist/calligram.umd.min.js`.
+`https://cdn.jsdelivr.net/npm/calligram@0.1/dist/calligram.umd.min.js`.
 
 ## Demos
 

@@ -1,6 +1,6 @@
 {
   "name": "calligram",
-  "version": "0.2.0",
+  "version": "0.1.2",
   "description": "Flow text inside closed SVG paths — a small, fast text-layout layer on top of Pretext",
   "keywords": [
     "calligram",
