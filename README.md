@@ -260,8 +260,9 @@ layoutTextOnPath({
 ### Several subpaths
 
 A path made of more than one subpath — a ring with a hole, a map outline — gets its own run of
-the text along each, and `startOffset` counts from the start of each one. So every ring is
-labelled, rather than one ring consuming the whole string.
+the text along each, and `startOffset` counts from the start of each one. A percentage is a
+share of _that_ subpath, so `"50%"` reaches the halfway point of every ring; a share of the
+combined length would overshoot the short ones and leave them bare.
 
 ### Which way the text runs
 
@@ -359,19 +360,22 @@ Sets text along the path, one glyph per item. The path may be open or closed.
 - **fontFamily** — default `"Inter"`.
 - **fontStyle**, **fontVariant**, **fontWeight** — default `"normal"`.
 - **prepared** — optional prepared object from `prepareText`.
-- **startOffset** — where the text begins: a distance, or a fraction of the length between 0
-  and 1; default `0`.
+- **startOffset** — where the text begins: a distance in px, or a percentage string such as
+  `"50%"`, which is a share of the subpath it applies to; default `0`. A negative offset wraps
+  a closed ring and clamps on an open path.
 - **repeat** — loop the text until the path is covered; default `true`.
-- **side** — `"center"`, `"inside"` or `"outside"`; default `"center"`. On an open path, which
-  has no inside, these mean the left and right of the direction of travel.
+- **side** — `"center"`, `"inside"` or `"outside"`; default `"center"`. An open path has no
+  inside, so `"outside"` is the right of travel in SVG's y-down coordinates: heading east, it
+  sits to the south.
 - **reverse** — walk the path backwards: `true`, `false` or `"auto"`; default `"auto"`.
 - **spacing** — extra tracking between glyphs, in px; default `0`.
 
 Returns an object with:
 
-- **texts** — one item per grapheme: `text`, `x`, `y`, `angle`, `width`, and **distance**, the
-  arc length at the glyph's centre, which is what you animate along.
-- **length** — the total length of the path.
+- **texts** — one item per grapheme: `text`, `x`, `y`, `angle`, `width`, **subpath**, the index
+  of the subpath it sits on, and **distance**, the arc length at the glyph's centre _along that
+  subpath_, which is what you animate along.
+- **length** — the total length of the path, every subpath summed.
 - **path** and the five effective font fields, as `layoutTextInPath` returns them.
 
 ### prepareText(text, options)

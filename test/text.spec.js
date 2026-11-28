@@ -176,13 +176,78 @@ describe("layoutTextOnPath", () => {
     for (let i = 1; i < texts.length; i++) expect(texts[i].x).toBeGreaterThan(texts[i - 1].x);
   });
 
-  test("startOffset shifts the first glyph, and a fraction means a share of the length", () => {
+  test("startOffset is a distance in px, or a percentage string", () => {
     const base = cm.layoutTextOnPath({text: "abc", path: circle, fontSize: 16, repeat: false});
     const moved = cm.layoutTextOnPath({text: "abc", path: circle, fontSize: 16, repeat: false, startOffset: 50});
     expect(moved.texts[0].distance - base.texts[0].distance).toBeCloseTo(50, 6);
 
-    const half = cm.layoutTextOnPath({text: "abc", path: circle, fontSize: 16, repeat: false, startOffset: 0.5});
+    const half = cm.layoutTextOnPath({text: "abc", path: circle, fontSize: 16, repeat: false, startOffset: "50%"});
     expect(half.texts[0].distance).toBeCloseTo(half.length / 2 + half.texts[0].width / 2, 6);
+
+    // Numbers near 1 used to be read as fractions, which silently emptied the result.
+    for (const startOffset of [0.999, 1]) {
+      expect(
+        cm.layoutTextOnPath({text: "abc", path: circle, fontSize: 16, repeat: false, startOffset}).texts,
+      ).toHaveLength(3);
+    }
+  });
+
+  test("a negative offset wraps a closed ring and clamps an open path", () => {
+    const wrapped = cm.layoutTextOnPath({text: "abc", path: circle, fontSize: 16, repeat: false, startOffset: "-25%"});
+    expect(wrapped.texts[0].distance).toBeGreaterThan(wrapped.length * 0.7);
+
+    // An open path has nowhere to wrap to, so glyphs must not fly off the start of it.
+    const line = {text: "abc", path: "M 0 0 L 400 0", fontSize: 16, repeat: false};
+    const clamped = cm.layoutTextOnPath({...line, startOffset: "-50%"});
+    for (const item of clamped.texts) expect(item.x).toBeGreaterThanOrEqual(0);
+  });
+
+  test("every subpath of a compound path is laid out, each from its own offset", () => {
+    const rings = cm.pathCircle(200, 200, 100) + " " + cm.pathCircle(200, 200, 40);
+    const {texts} = cm.layoutTextOnPath({text: "abcdef", path: rings, fontSize: 16, startOffset: "50%"});
+
+    // A share of the combined length would overshoot the small ring and leave it empty.
+    const subpaths = new Set(texts.map((d) => d.subpath));
+    expect(subpaths).toEqual(new Set([0, 1]));
+
+    // Two separate circles, same trap.
+    const apart = cm.pathCircle(100, 100, 80) + " " + cm.pathCircle(300, 100, 80);
+    expect(
+      cm.layoutTextOnPath({text: "abc", path: apart, fontSize: 16, startOffset: "50%"}).texts.length,
+    ).toBeGreaterThan(0);
+  });
+
+  test("a run of punctuation bends instead of rotating as one block", () => {
+    const {texts} = cm.layoutTextOnPath({text: "...", path: circle, fontSize: 16, repeat: false});
+
+    // Pretext keeps "..." as one non-word-like segment with no per-grapheme widths.
+    expect(texts).toHaveLength(3);
+    expect(new Set(texts.map((d) => d.angle)).size).toBe(3);
+    // Sharing the measured width keeps the advance exactly as Pretext measured it.
+    expect(texts.reduce((sum, d) => sum + d.width, 0)).toBeCloseTo(24, 6);
+  });
+
+  test("a supplied prepared value sets the font, rather than the defaults", () => {
+    const prepared = cm.prepareText("abc", {fontSize: 40, fontFamily: "Inter"});
+    const layout = cm.layoutTextOnPath({
+      text: "abc",
+      path: "M 0 100 L 400 100",
+      prepared,
+      repeat: false,
+      side: "outside",
+    });
+
+    // Reporting 16 here would also mean offsetting by 8px and drawing at the wrong size.
+    expect(layout.fontSize).toBe(40);
+    expect(layout.texts[0].y - 100).toBeCloseTo(20, 6);
+  });
+
+  test("outside is the right of travel on an open path, as documented", () => {
+    const east = cm.layoutTextOnPath({text: "ab", path: "M 0 100 L 400 100", fontSize: 20, side: "outside"});
+    expect(east.texts[0].y).toBeCloseTo(110, 6);
+
+    const south = cm.layoutTextOnPath({text: "ab", path: "M 100 0 L 100 400", fontSize: 20, side: "outside"});
+    expect(south.texts[0].x).toBeCloseTo(90, 6);
   });
 
   test("repeat fills the path; without it the text is placed once", () => {
