@@ -220,6 +220,80 @@ const layout = layoutTextInPath({
 
 <img src="./img/figure-repeat.png" width="340" alt="An outlined circle holding a single sentence at the top, the rest left empty" />
 
+## Text along a path
+
+`layoutTextInPath` fills the inside of a shape. [`layoutTextOnPath`](#layouttextonpathoptions)
+sets text **along the path itself**, one glyph at a time, each turned to follow the curve.
+
+```js
+import {layoutTextOnPath, pathCircle} from "calligram";
+
+const layout = layoutTextOnPath({
+  text: "Hello, Calligram! ",
+  path: pathCircle(170, 170, 155),
+  fontSize: 16,
+  reverse: true,
+});
+```
+
+<img src="./img/figure-on-path.png" width="340" alt="Text set around the rim of a circle" />
+
+It returns the same shape as `layoutTextInPath`, so the drawing code above works unchanged —
+each item is one grapheme with its own `x`, `y` and `angle`.
+
+### Open paths
+
+The path does not have to be closed. An open curve encloses nothing, so it can never be filled,
+but it can certainly be followed:
+
+```js
+layoutTextOnPath({
+  text: "text rides an open curve",
+  path: "M 20 250 Q 170 60 320 250",
+  fontSize: 17,
+  repeat: false,
+});
+```
+
+<img src="./img/figure-on-open-path.png" width="340" alt="Text following an open arc" />
+
+### Several subpaths
+
+A path made of more than one subpath — a ring with a hole, a map outline — gets its own run of
+the text along each, and `startOffset` counts from the start of each one. A percentage is a
+share of _that_ subpath, so `"50%"` reaches the halfway point of every ring; a share of the
+combined length would overshoot the short ones and leave them bare.
+
+### Which way the text runs
+
+Text follows the direction the path was drawn in, so a path authored right to left comes out
+mirrored. **`reverse`** walks it the other way. The default, `"auto"`, turns an open path around
+when it runs leftward; a closed ring has no natural start, so it is left alone and you choose:
+
+```js
+layoutTextOnPath({/* … */ reverse: true}); // the top of a circle reads left to right
+```
+
+Rotating each glyph on its own would be the wrong fix — every letter would stand upright while
+the word stayed spelled backwards.
+
+### Filling and outlining the same shape
+
+Call both and draw the two sets together. **`inset`** keeps the fill clear of the edge so the
+two bodies of text do not collide:
+
+```js
+const edge = layoutTextOnPath({text: "CALLIGRAM · ", path, fontSize: 18, reverse: true});
+const body = layoutTextInPath({text: prose, path, fontSize: 12, inset: (12 + 18) / 2});
+
+for (const t of [...body.texts, ...edge.texts]) draw(t);
+```
+
+Both are centred on their guides, so each reaches about half its font size perpendicular to
+them — which is where `(12 + 18) / 2` comes from.
+
+<img src="./img/figure-outlined.png" width="340" alt="A circle filled with prose and ringed with repeating text" />
+
 ## Preparing explicitly
 
 By default `layoutTextInPath` prepares your string from the given font options and memoizes that
@@ -266,6 +340,7 @@ Computes text positions with the specified options.
 - **lineHeight** — spacing between lines; default `fontSize * 1.5`.
 - **angle** — rotation of the fill lines in degrees; default `0`.
 - **repeat** — whether to loop the text to fill the shape; default `true`.
+- **inset** — keep the text this far from the edge, in px; default `0`.
 
 Returns an object with:
 
@@ -274,6 +349,34 @@ Returns an object with:
 - **path** — the input `d` string.
 - **fontSize**, **fontFamily**, **fontStyle**, **fontVariant**, **fontWeight** — the effective
   values used for the layout.
+
+### layoutTextOnPath(options)
+
+Sets text along the path, one glyph per item. The path may be open or closed.
+
+- **text** — source string (required).
+- **path** — SVG path `d` (required).
+- **fontSize** — default `16`.
+- **fontFamily** — default `"Inter"`.
+- **fontStyle**, **fontVariant**, **fontWeight** — default `"normal"`.
+- **prepared** — optional prepared object from `prepareText`.
+- **startOffset** — where the text begins: a distance in px, or a percentage string such as
+  `"50%"`, which is a share of the subpath it applies to; default `0`. A negative offset wraps
+  a closed ring and clamps on an open path.
+- **repeat** — loop the text until the path is covered; default `true`.
+- **side** — `"center"`, `"inside"` or `"outside"`; default `"center"`. An open path has no
+  inside, so `"outside"` is the right of travel in SVG's y-down coordinates: heading east, it
+  sits to the south.
+- **reverse** — walk the path backwards: `true`, `false` or `"auto"`; default `"auto"`.
+- **spacing** — extra tracking between glyphs, in px; default `0`.
+
+Returns an object with:
+
+- **texts** — one item per grapheme: `text`, `x`, `y`, `angle`, `width`, **subpath**, the index
+  of the subpath it sits on, and **distance**, the arc length at the glyph's centre _along that
+  subpath_, which is what you animate along.
+- **length** — the total length of the path, every subpath summed.
+- **path** and the five effective font fields, as `layoutTextInPath` returns them.
 
 ### prepareText(text, options)
 

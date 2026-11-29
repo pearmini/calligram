@@ -58,7 +58,7 @@ async function shoot(path, name, {selector, wait = 1200, setup, context = figure
 const problems = [];
 
 console.log("figures:");
-for (const id of ["layout", "line-height", "angle", "repeat", "star"]) {
+for (const id of ["layout", "line-height", "angle", "repeat", "star", "on-path", "on-open-path", "outlined"]) {
   problems.push(...(await shoot("/script/examples.html", `figure-${id}`, {selector: `#${id}`, wait: 1500})));
 }
 
