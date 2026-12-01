@@ -10,6 +10,9 @@
 
 const EPSILON = 1e-9;
 
+// Enough to make the grid worthwhile on any real shape, few enough to always be cheap.
+const MAX_CELLS = 1 << 16;
+
 /** Where the line `from + s · direction` crosses the disc, as an [enter, exit] span of s. */
 function discSpan(from, direction, centre, radius) {
   const fx = from[0] - centre[0];
@@ -106,14 +109,18 @@ function buildEdgeGrid(edges, inset) {
   maxX += inset;
   maxY += inset;
 
-  const cellSize = Math.max(inset * 4, 1);
+  // Coordinates can be anything; without finite bounds there is no grid to build, so the caller
+  // falls back to testing every edge, which is what this replaced.
+  if (!Number.isFinite(minX + minY + maxX + maxY)) return null;
+
+  // Cell size follows the inset, but never so fine that the grid itself becomes the cost: a
+  // 10⁹-unit shape at inset 0.5 would otherwise want 10¹⁸ cells. Capping the count keeps the
+  // grid proportional to the shape, and a coarser grid only means a few more edges to test.
+  const span = Math.sqrt(((maxX - minX) * (maxY - minY)) / MAX_CELLS);
+  const cellSize = Math.max(inset * 4, span, Number.MIN_VALUE);
   const cols = Math.ceil((maxX - minX) / cellSize) + 1;
   const rows = Math.ceil((maxY - minY) / cellSize) + 1;
-  // A Map, not an array of cols × rows: that count grows with the shape's area over the inset,
-  // independent of how many edges there are, so a small inset on a large coordinate space
-  // allocates for millions of cells that will never be filled, and past 2^32 entries it throws
-  // outright. Only occupied cells are stored here, and the count of those is bounded by the
-  // edges themselves.
+  // Keyed by cell, so only occupied ones are stored.
   const cells = new Map();
 
   for (let i = 0; i < edges.length; i++) {
@@ -175,6 +182,7 @@ export function insetLines(lines, polylines, inset) {
   if (!edges.length) return lines;
 
   const grid = buildEdgeGrid(edges, inset);
+  const all = edges.map((_, i) => i);
 
   const out = [];
   for (const [a, b] of lines) {
@@ -182,13 +190,9 @@ export function insetLines(lines, polylines, inset) {
     if (length < EPSILON) continue;
     const direction = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
 
-    const nearby = queryEdgeGrid(
-      grid,
-      Math.min(a[0], b[0]),
-      Math.min(a[1], b[1]),
-      Math.max(a[0], b[0]),
-      Math.max(a[1], b[1]),
-    );
+    const nearby = grid
+      ? queryEdgeGrid(grid, Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]))
+      : all;
     const blocked = [];
     for (let i = 0; i < nearby.length; i++) {
       const [p, q] = edges[nearby[i]];

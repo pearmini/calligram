@@ -30,7 +30,13 @@ export function layoutTextInPath({
   // Derived from the resolved size, so a prepared value measured at 40px does not get 16px rows.
   lineHeight ??= parseFloat(font.fontSize) * 1.5;
   // Rounded here rather than inside, so the cache key matches what is actually computed.
-  const lines = linesMemo(path, Math.round(lineHeight), angle, inset);
+  // Copied on the way out: the cache hands back its own array, and a caller that sorted or
+  // pushed to `lines` would otherwise corrupt every later layout of the same shape. Copying a
+  // few dozen segments costs nothing next to the work the cache is saving.
+  const lines = linesMemo(path, Math.round(lineHeight), angle, inset).map(([a, b]) => [
+    [a[0], a[1]],
+    [b[0], b[1]],
+  ]);
   const space = prepared.discretionaryHyphenWidth;
 
   let cursor = {segmentIndex: 0, graphemeIndex: 0};

@@ -319,16 +319,30 @@ describe("the fill geometry cache", () => {
   const b = cm.pathRect(20, 20, 300, 200);
   const options = {text: "hello world ".repeat(10), fontSize: 12, inset: 6};
 
-  test("re-rendering the same shape reuses the computed lines", () => {
+  test("re-rendering the same shape gives the same lines, in a fresh array", () => {
     const first = cm.layoutTextInPath({...options, path: a});
     const second = cm.layoutTextInPath({...options, path: a});
-    expect(second.lines).toBe(first.lines);
+    expect(second.lines).toStrictEqual(first.lines);
+    expect(second.lines).not.toBe(first.lines);
   });
 
-  test("a line height that rounds the same way is the same entry", () => {
+  test("a caller mutating lines cannot corrupt the next layout", () => {
+    const first = cm.layoutTextInPath({...options, path: a});
+    const count = first.lines.length;
+    first.lines.push([
+      [0, 0],
+      [1, 1],
+    ]);
+    first.lines[0][0][0] = 9999;
+
+    expect(cm.layoutTextInPath({...options, path: a}).lines).toHaveLength(count);
+    expect(cm.layoutTextInPath({...options, path: a}).lines[0][0][0]).not.toBe(9999);
+  });
+
+  test("a line height that rounds the same way is one entry", () => {
     const first = cm.layoutTextInPath({...options, path: a, lineHeight: 30.1});
     const second = cm.layoutTextInPath({...options, path: a, lineHeight: 30.4});
-    expect(second.lines).toBe(first.lines);
+    expect(second.lines).toStrictEqual(first.lines);
   });
 
   test("alternating shapes stay correct, so one slot never returns the other's lines", () => {
@@ -346,7 +360,6 @@ describe("the fill geometry cache", () => {
     const first = cm.layoutTextInPath({...options, path: a});
     cm.clearTextCache();
     const second = cm.layoutTextInPath({...options, path: a});
-    expect(second.lines).not.toBe(first.lines);
     expect(second.lines).toStrictEqual(first.lines);
   });
 });
