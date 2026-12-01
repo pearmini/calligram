@@ -86,6 +86,72 @@ function remaining(spans, length) {
   return out.filter(([a, b]) => b - a > EPSILON);
 }
 
+function buildEdgeGrid(edges, inset) {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const [p, q] of edges) {
+    if (p[0] < minX) minX = p[0];
+    if (q[0] < minX) minX = q[0];
+    if (p[1] < minY) minY = p[1];
+    if (q[1] < minY) minY = q[1];
+    if (p[0] > maxX) maxX = p[0];
+    if (q[0] > maxX) maxX = q[0];
+    if (p[1] > maxY) maxY = p[1];
+    if (q[1] > maxY) maxY = q[1];
+  }
+  minX -= inset;
+  minY -= inset;
+  maxX += inset;
+  maxY += inset;
+
+  const cellSize = Math.max(inset * 4, 1);
+  const cols = Math.ceil((maxX - minX) / cellSize) + 1;
+  const rows = Math.ceil((maxY - minY) / cellSize) + 1;
+  const cells = new Array(cols * rows);
+
+  for (let i = 0; i < edges.length; i++) {
+    const [p, q] = edges[i];
+    const c0 = Math.floor((Math.min(p[0], q[0]) - inset - minX) / cellSize);
+    const r0 = Math.floor((Math.min(p[1], q[1]) - inset - minY) / cellSize);
+    const c1 = Math.floor((Math.max(p[0], q[0]) + inset - minX) / cellSize);
+    const r1 = Math.floor((Math.max(p[1], q[1]) + inset - minY) / cellSize);
+    for (let r = r0; r <= r1; r++) {
+      for (let c = c0; c <= c1; c++) {
+        const key = r * cols + c;
+        if (cells[key]) cells[key].push(i);
+        else cells[key] = [i];
+      }
+    }
+  }
+
+  return {cells, minX, minY, cellSize, cols, rows};
+}
+
+function queryEdgeGrid({cells, minX, minY, cellSize, cols, rows}, x0, y0, x1, y1) {
+  const c0 = Math.max(0, Math.floor((x0 - minX) / cellSize));
+  const r0 = Math.max(0, Math.floor((y0 - minY) / cellSize));
+  const c1 = Math.min(cols - 1, Math.floor((x1 - minX) / cellSize));
+  const r1 = Math.min(rows - 1, Math.floor((y1 - minY) / cellSize));
+  const seen = new Set();
+  const result = [];
+  for (let r = r0; r <= r1; r++) {
+    for (let c = c0; c <= c1; c++) {
+      const cell = cells[r * cols + c];
+      if (!cell) continue;
+      for (let j = 0; j < cell.length; j++) {
+        const idx = cell[j];
+        if (!seen.has(idx)) {
+          seen.add(idx);
+          result.push(idx);
+        }
+      }
+    }
+  }
+  return result;
+}
+
 /**
  * Trims hachure segments so none comes within `inset` of the boundary.
  *
@@ -102,13 +168,27 @@ export function insetLines(lines, polylines, inset) {
   }
   if (!edges.length) return lines;
 
+  const grid = buildEdgeGrid(edges, inset);
+
   const out = [];
   for (const [a, b] of lines) {
     const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (length < EPSILON) continue;
     const direction = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
 
-    const blocked = edges.map(([p, q]) => edgeSpan(a, direction, p, q, inset));
+    const nearby = queryEdgeGrid(
+      grid,
+      Math.min(a[0], b[0]),
+      Math.min(a[1], b[1]),
+      Math.max(a[0], b[0]),
+      Math.max(a[1], b[1]),
+    );
+    const blocked = [];
+    for (let i = 0; i < nearby.length; i++) {
+      const [p, q] = edges[nearby[i]];
+      const span = edgeSpan(a, direction, p, q, inset);
+      if (span) blocked.push(span);
+    }
     for (const [start, end] of remaining(blocked, length)) {
       out.push([
         [a[0] + direction[0] * start, a[1] + direction[1] * start],

@@ -14,6 +14,27 @@ function degToRad(deg) {
   return (deg * Math.PI) / 180;
 }
 
+let prevPath = "";
+let prevLH = 0;
+let prevAngle = 0;
+let prevInset = 0;
+let prevLines = [];
+
+function getLines(path, lineHeight, angle, inset) {
+  const roundedLH = Math.round(lineHeight);
+  if (path === prevPath && roundedLH === prevLH && angle === prevAngle && inset === prevInset) {
+    return prevLines;
+  }
+  const points = pointsOnPath(path);
+  const lines = insetLines(hachureLines(points, roundedLH, angle), points, inset);
+  prevPath = path;
+  prevLH = roundedLH;
+  prevAngle = angle;
+  prevInset = inset;
+  prevLines = lines;
+  return lines;
+}
+
 export function layoutTextInPath({
   text,
   fontSize,
@@ -32,9 +53,7 @@ export function layoutTextInPath({
   prepared ??= prepareMemo(text, font);
   // Derived from the resolved size, so a prepared value measured at 40px does not get 16px rows.
   lineHeight ??= parseFloat(font.fontSize) * 1.5;
-  const points = pointsOnPath(path);
-  // Trimmed before use and returned trimmed, so `lines` always shows the real fill region.
-  const lines = insetLines(hachureLines(points, Math.round(lineHeight), angle), points, inset);
+  const lines = getLines(path, lineHeight, angle, inset);
   const space = prepared.discretionaryHyphenWidth;
 
   let cursor = {segmentIndex: 0, graphemeIndex: 0};
