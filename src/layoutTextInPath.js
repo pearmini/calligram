@@ -1,8 +1,5 @@
-import {pointsOnPath} from "points-on-path";
-import {hachureLines} from "hachure-fill";
 import {layoutNextLine} from "@chenglou/pretext";
-import {prepareMemo} from "./prepareMemo.js";
-import {insetLines} from "./inset.js";
+import {prepareMemo, linesMemo} from "./prepareMemo.js";
 import {resolveFont} from "./font.js";
 
 function dist(line) {
@@ -12,27 +9,6 @@ function dist(line) {
 
 function degToRad(deg) {
   return (deg * Math.PI) / 180;
-}
-
-let prevPath = "";
-let prevLH = 0;
-let prevAngle = 0;
-let prevInset = 0;
-let prevLines = [];
-
-function getLines(path, lineHeight, angle, inset) {
-  const roundedLH = Math.round(lineHeight);
-  if (path === prevPath && roundedLH === prevLH && angle === prevAngle && inset === prevInset) {
-    return prevLines;
-  }
-  const points = pointsOnPath(path);
-  const lines = insetLines(hachureLines(points, roundedLH, angle), points, inset);
-  prevPath = path;
-  prevLH = roundedLH;
-  prevAngle = angle;
-  prevInset = inset;
-  prevLines = lines;
-  return lines;
 }
 
 export function layoutTextInPath({
@@ -53,7 +29,7 @@ export function layoutTextInPath({
   prepared ??= prepareMemo(text, font);
   // Derived from the resolved size, so a prepared value measured at 40px does not get 16px rows.
   lineHeight ??= parseFloat(font.fontSize) * 1.5;
-  const lines = getLines(path, lineHeight, angle, inset);
+  const lines = linesMemo(path, lineHeight, angle, inset);
   const space = prepared.discretionaryHyphenWidth;
 
   let cursor = {segmentIndex: 0, graphemeIndex: 0};
