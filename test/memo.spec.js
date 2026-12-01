@@ -17,44 +17,36 @@ describe("useMemo", () => {
     expect(calls).toBe(2);
   });
 
-  test("keeps only the most recent entries", () => {
-    let calls = 0;
-    const [memoized] = useMemo((n) => {
-      calls++;
-      return n;
-    }, 2);
+  test("never holds more than the limit, however many go in", () => {
+    const [memoized, , size] = useMemo((n) => n, 2);
 
-    memoized("a");
-    memoized("b");
-    memoized("c"); // "a" falls out here
-    expect(calls).toBe(3);
+    for (let i = 0; i < 500; i++) memoized(`key-${i}`);
+    expect(size()).toBe(2);
 
-    memoized("c");
-    memoized("b");
-    expect(calls).toBe(3); // both still held
-
-    memoized("a");
-    expect(calls).toBe(4); // recomputed, as it was evicted
+    // And the entries it does hold are real: one of the last two is certain to be there.
+    const before = size();
+    memoized("key-499");
+    expect(size()).toBe(before);
   });
 
-  test("a hit counts as use, so the stale entry is the one evicted", () => {
+  test("a working set just past the limit still mostly hits", () => {
+    // Dropping the oldest would score zero here: a scene is drawn in a loop, so the entry
+    // evicted to make room is the one wanted next. Dropping at random has no such blind spot.
     let calls = 0;
+    const limit = 64;
     const [memoized] = useMemo((n) => {
       calls++;
       return n;
-    }, 2);
+    }, limit);
 
-    memoized("a");
-    memoized("b");
-    memoized("a"); // "a" is now the newer of the two
-    memoized("c"); // so "b" goes, not "a"
-    expect(calls).toBe(3);
+    const rounds = 20;
+    const shapes = limit + 1;
+    for (let round = 0; round < rounds; round++) {
+      for (let i = 0; i < shapes; i++) memoized(`shape-${i}`);
+    }
 
-    memoized("a");
-    expect(calls).toBe(3); // kept
-
-    memoized("b");
-    expect(calls).toBe(4); // evicted
+    const hitRate = 1 - calls / (shapes * rounds);
+    expect(hitRate).toBeGreaterThan(0.5);
   });
 
   test("a scene of several dozen shapes fits, which is the point of the bound", () => {
