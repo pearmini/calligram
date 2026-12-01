@@ -109,10 +109,6 @@ function buildEdgeGrid(edges, inset) {
   maxX += inset;
   maxY += inset;
 
-  // Coordinates can be anything; without finite bounds there is no grid to build, so the caller
-  // falls back to testing every edge, which is what this replaced.
-  if (!Number.isFinite(minX + minY + maxX + maxY)) return null;
-
   // Cell size follows the inset, but never so fine that the grid itself becomes the cost: a
   // 10⁹-unit shape at inset 0.5 would otherwise want 10¹⁸ cells. Capping the count keeps the
   // grid proportional to the shape, and a coarser grid only means a few more edges to test.
@@ -175,14 +171,21 @@ function queryEdgeGrid({cells, minX, minY, cellSize, cols, rows}, x0, y0, x1, y1
 export function insetLines(lines, polylines, inset) {
   if (!(inset > 0)) return lines;
 
+  // An edge with a NaN or Infinity coordinate cannot be measured against, so it is dropped
+  // rather than left to poison the comparisons: the fill is simply not constrained by it.
+  // Uniform for both, and it means the bounds below are always finite.
   const edges = [];
   for (const points of polylines) {
-    for (let i = 1; i < points.length; i++) edges.push([points[i - 1], points[i]]);
+    for (let i = 1; i < points.length; i++) {
+      const [p, q] = [points[i - 1], points[i]];
+      if (Number.isFinite(p[0]) && Number.isFinite(p[1]) && Number.isFinite(q[0]) && Number.isFinite(q[1])) {
+        edges.push([p, q]);
+      }
+    }
   }
   if (!edges.length) return lines;
 
   const grid = buildEdgeGrid(edges, inset);
-  const all = edges.map((_, i) => i);
 
   const out = [];
   for (const [a, b] of lines) {
@@ -190,9 +193,13 @@ export function insetLines(lines, polylines, inset) {
     if (length < EPSILON) continue;
     const direction = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
 
-    const nearby = grid
-      ? queryEdgeGrid(grid, Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]))
-      : all;
+    const nearby = queryEdgeGrid(
+      grid,
+      Math.min(a[0], b[0]),
+      Math.min(a[1], b[1]),
+      Math.max(a[0], b[0]),
+      Math.max(a[1], b[1]),
+    );
     const blocked = [];
     for (let i = 0; i < nearby.length; i++) {
       const [p, q] = edges[nearby[i]];

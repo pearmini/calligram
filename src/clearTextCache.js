@@ -1,5 +1,6 @@
 import {clearCache} from "@chenglou/pretext";
-import {clearPrepareMemo, clearLinesMemo} from "./prepareMemo.js";
+import {clearPrepareMemo} from "./prepareMemo.js";
+import {clearLinesMemo} from "./linesMemo.js";
 
 export function clearTextCache() {
   clearPrepareMemo();

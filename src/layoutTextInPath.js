@@ -1,5 +1,6 @@
 import {layoutNextLine} from "@chenglou/pretext";
-import {prepareMemo, linesMemo} from "./prepareMemo.js";
+import {prepareMemo} from "./prepareMemo.js";
+import {linesMemo} from "./linesMemo.js";
 import {resolveFont} from "./font.js";
 
 function dist(line) {

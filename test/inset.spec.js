@@ -162,3 +162,44 @@ describe("insetLines on a large coordinate space", () => {
     }
   });
 });
+
+describe("insetLines with malformed geometry", () => {
+  const span = [
+    [
+      [0, 5],
+      [10, 5],
+    ],
+  ];
+  const withBadPoint = (bad) => [
+    [
+      [0, 0],
+      [bad, 0],
+      [10, 10],
+      [0, 0],
+    ],
+  ];
+
+  test("an edge that cannot be measured is ignored, whatever kind of bad it is", () => {
+    // One rule for all of them, so the grid and a brute-force pass cannot disagree.
+    const results = [NaN, Infinity, -Infinity].map((bad) => insetLines(span, withBadPoint(bad), 2));
+    for (const result of results) expect(result).toStrictEqual(results[0]);
+    expect(results[0].length).toBeGreaterThan(0);
+  });
+
+  test("a shape with nothing measurable leaves the lines alone", () => {
+    expect(
+      insetLines(span, [
+        [
+          [NaN, NaN],
+          [NaN, NaN],
+        ],
+      ]),
+    ).toStrictEqual(span);
+  });
+
+  test("malformed geometry returns promptly rather than spinning", () => {
+    const started = Date.now();
+    insetLines(span, withBadPoint(Infinity), 2);
+    expect(Date.now() - started).toBeLessThan(200);
+  });
+});
