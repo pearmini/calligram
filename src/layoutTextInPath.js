@@ -1,8 +1,6 @@
-import {pointsOnPath} from "points-on-path";
-import {hachureLines} from "hachure-fill";
 import {layoutNextLine} from "@chenglou/pretext";
 import {prepareMemo} from "./prepareMemo.js";
-import {insetLines} from "./inset.js";
+import {linesMemo} from "./linesMemo.js";
 import {resolveFont} from "./font.js";
 
 function dist(line) {
@@ -32,9 +30,14 @@ export function layoutTextInPath({
   prepared ??= prepareMemo(text, font);
   // Derived from the resolved size, so a prepared value measured at 40px does not get 16px rows.
   lineHeight ??= parseFloat(font.fontSize) * 1.5;
-  const points = pointsOnPath(path);
-  // Trimmed before use and returned trimmed, so `lines` always shows the real fill region.
-  const lines = insetLines(hachureLines(points, Math.round(lineHeight), angle), points, inset);
+  // Rounded here rather than inside, so the cache key matches what is actually computed.
+  // Copied on the way out: the cache hands back its own array, and a caller that sorted or
+  // pushed to `lines` would otherwise corrupt every later layout of the same shape. Copying a
+  // few dozen segments costs nothing next to the work the cache is saving.
+  const lines = linesMemo(path, Math.round(lineHeight), angle, inset).map(([a, b]) => [
+    [a[0], a[1]],
+    [b[0], b[1]],
+  ]);
   const space = prepared.discretionaryHyphenWidth;
 
   let cursor = {segmentIndex: 0, graphemeIndex: 0};
