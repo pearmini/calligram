@@ -29,7 +29,8 @@ export function layoutTextInPath({
   prepared ??= prepareMemo(text, font);
   // Derived from the resolved size, so a prepared value measured at 40px does not get 16px rows.
   lineHeight ??= parseFloat(font.fontSize) * 1.5;
-  const lines = linesMemo(path, lineHeight, angle, inset);
+  // Rounded here rather than inside, so the cache key matches what is actually computed.
+  const lines = linesMemo(path, Math.round(lineHeight), angle, inset);
   const space = prepared.discretionaryHyphenWidth;
 
   let cursor = {segmentIndex: 0, graphemeIndex: 0};

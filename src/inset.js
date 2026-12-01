@@ -109,7 +109,12 @@ function buildEdgeGrid(edges, inset) {
   const cellSize = Math.max(inset * 4, 1);
   const cols = Math.ceil((maxX - minX) / cellSize) + 1;
   const rows = Math.ceil((maxY - minY) / cellSize) + 1;
-  const cells = new Array(cols * rows);
+  // A Map, not an array of cols × rows: that count grows with the shape's area over the inset,
+  // independent of how many edges there are, so a small inset on a large coordinate space
+  // allocates for millions of cells that will never be filled, and past 2^32 entries it throws
+  // outright. Only occupied cells are stored here, and the count of those is bounded by the
+  // edges themselves.
+  const cells = new Map();
 
   for (let i = 0; i < edges.length; i++) {
     const [p, q] = edges[i];
@@ -120,8 +125,9 @@ function buildEdgeGrid(edges, inset) {
     for (let r = r0; r <= r1; r++) {
       for (let c = c0; c <= c1; c++) {
         const key = r * cols + c;
-        if (cells[key]) cells[key].push(i);
-        else cells[key] = [i];
+        const bucket = cells.get(key);
+        if (bucket) bucket.push(i);
+        else cells.set(key, [i]);
       }
     }
   }
@@ -138,7 +144,7 @@ function queryEdgeGrid({cells, minX, minY, cellSize, cols, rows}, x0, y0, x1, y1
   const result = [];
   for (let r = r0; r <= r1; r++) {
     for (let c = c0; c <= c1; c++) {
-      const cell = cells[r * cols + c];
+      const cell = cells.get(r * cols + c);
       if (!cell) continue;
       for (let j = 0; j < cell.length; j++) {
         const idx = cell[j];

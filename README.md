@@ -397,7 +397,8 @@ const prepared = prepareText("Measure me", {fontSize: 16, fontFamily: "Inter"});
 
 ### clearTextCache()
 
-Clears Calligram's memoized `prepareText` cache and Pretext's global `clearCache()`. Call it in
+Clears Calligram's memoized `prepareText` and fill-geometry caches, and Pretext's global
+`clearCache()`. Call it in
 long-running apps or tests if you need to free memory or reset measurement state.
 
 ```js

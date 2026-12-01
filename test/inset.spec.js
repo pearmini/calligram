@@ -113,3 +113,52 @@ describe("insetLines", () => {
     }
   });
 });
+
+describe("insetLines on a large coordinate space", () => {
+  // The grid's cell count grows with the shape's area over the inset, independent of how many
+  // edges there are. Sized as a flat array it allocates for millions of cells that are never
+  // filled, and past 2^32 entries it throws outright, so a big shape with a fine inset is the
+  // case to hold on to.
+  const big = (size) => [
+    [
+      [0, 0],
+      [size, 0],
+      [size, size],
+      [0, size],
+      [0, 0],
+    ],
+  ];
+
+  test("a fine inset on a very large shape still trims, and does not throw", () => {
+    const size = 80_000;
+    const lines = [
+      [
+        [0, size / 2],
+        [size, size / 2],
+      ],
+    ];
+
+    const out = insetLines(lines, big(size), 0.01);
+    expect(out).toHaveLength(1);
+    expect(out[0][0][0]).toBeCloseTo(0.01, 6);
+    expect(out[0][1][0]).toBeCloseTo(size - 0.01, 6);
+  });
+
+  test("the result does not depend on the size of the coordinate space", () => {
+    // The same geometry at two scales must trim proportionally.
+    for (const [size, inset] of [
+      [100, 5],
+      [100_000, 5_000],
+    ]) {
+      const lines = [
+        [
+          [0, size / 2],
+          [size, size / 2],
+        ],
+      ];
+      const [[start, end]] = insetLines(lines, big(size), inset);
+      expect(start[0] / size).toBeCloseTo(inset / size, 6);
+      expect(end[0] / size).toBeCloseTo(1 - inset / size, 6);
+    }
+  });
+});
