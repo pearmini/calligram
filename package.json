@@ -60,6 +60,7 @@
   },
   "dependencies": {
     "@chenglou/pretext": "^0.0.4",
+    "@vercel/analytics": "^2.0.1",
     "hachure-fill": "^0.5.2",
     "points-on-path": "^0.2.1"
   },
